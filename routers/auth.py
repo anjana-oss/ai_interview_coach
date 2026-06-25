@@ -11,7 +11,7 @@ from jose import jwt
 from models.interview_session import InterviewSession
 from services.ai_service import generate_question
 from models.question import Questions
-
+from services.ai_service import evaluate_answer
 app = FastAPI()
 
 ALGORITHM = "HS256"
@@ -100,7 +100,8 @@ def interview(new_session: InterviewSession):
         session.commit()
         session.refresh(new_question)
 
-        return {"message": "interview strated", "question": question}
+        return {"message": "interview strated",
+                "question_id":new_question.id,"question": question}
 
 
 @app.post("/submit-answer")
@@ -117,4 +118,10 @@ def submit(answer: AnswerSchema):
         session.commit()
         session.refresh(new_answer)
 
-        return {"message": "answer submitted successfully"}
+        statement=select(Questions).where(Questions.id==answer.question_id)
+        question=session.exec(statement).first()
+        print(question)
+        print(type(question))
+        
+        evaluation=evaluate_answer(question.question_text,answer.answer_text)
+        return evaluation
