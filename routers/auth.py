@@ -5,7 +5,12 @@ import bcrypt
 from database import engine
 from schemas.user import Signup
 from schemas.user import Login
+from schemas.answer import AnswerSchema
+from models.answer import Answer
 from jose import jwt
+from models.interview_session import InterviewSession
+from services.ai_service import generate_question
+from models.question import Questions
 
 app = FastAPI()
 
@@ -62,3 +67,54 @@ def login(user: Login):
 
         token = create_token(found_user.email, found_user.id)
         return {"message": "login successful", "token": token}
+
+
+@app.post("/start-interview")
+def interview(new_session: InterviewSession):
+    with Session(engine) as session:
+        interview = InterviewSession(
+            user_id=1,
+            role=new_session.role,
+            experience_level=new_session.experience_level,
+            difficulty=new_session.difficulty,
+            status="started",
+            duration=0,
+        )
+
+        session.add(interview)
+        session.commit()
+        session.refresh(interview)
+
+        question = generate_question(
+            new_session.role, new_session.experience_level, new_session.difficulty
+        )
+
+        new_question = Questions(
+            session_id=interview.id,
+            question_text=str(question),
+            topic=new_session.role,
+            difficulty=new_session.difficulty,
+        )
+
+        session.add(new_question)
+        session.commit()
+        session.refresh(new_question)
+
+        return {"message": "interview strated", "question": question}
+
+
+@app.post("/submit-answer")
+def submit(answer: AnswerSchema):
+    with Session(engine) as session:
+        new_answer = Answer(
+            question_id=answer.question_id,
+            score=12.0,
+            feedback="good",
+            answer_text=answer.answer_text,
+            response_time=12.5,
+        )
+        session.add(new_answer)
+        session.commit()
+        session.refresh(new_answer)
+
+        return {"message": "answer submitted successfully"}

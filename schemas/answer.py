@@ -1,4 +1,6 @@
 from pydantic import BaseModel
 
-class Answer(BaseModel):
-    answer_text:str
+
+class AnswerSchema(BaseModel):
+    question_id: int
+    answer_text: str
