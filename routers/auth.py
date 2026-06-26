@@ -15,9 +15,9 @@ from services.ai_service import evaluate_answer
 
 app = FastAPI()
 
+
 ALGORITHM = "HS256"
 SECRET_KEY = "jshfbjh3487"
-
 
 def create_token(email, user_id):
     payload = {"email": email, "user_id": user_id}
@@ -135,3 +135,44 @@ def submit(answer: AnswerSchema):
 
         
         return evaluation
+
+
+
+@app.post("/interview-summary/{session_id}")
+def summary(session_id:int):
+    with Session(engine)as session:
+        statement=select(Questions).where(Questions.session_id==session_id)
+        questions=session.exec(statement).all()
+        
+        total_score=0
+        highest_score=0
+        lowest_score=10
+        questions_answered=0
+        average_score=0
+        
+        for question in questions:
+            statement=select(Answer).where(Answer.question_id==question.id)
+            answer=session.exec(statement).first()
+            
+            if answer:
+                total_score+=answer.score
+                questions_answered+=1
+                
+                if answer.score>highest_score:
+                    highest_score=answer.score
+                    
+                if answer.score<lowest_score:
+                    lowest_score=answer.score
+                    
+                    
+                if questions_answered>0:
+                    average_score+=total_score/questions_answered
+                else:
+                    average_score=0
+                    
+                    
+        return{
+             "questions_answered":questions_answered,
+             "average_score":average_score,
+             "hghest_score":highest_score,
+             "lowest_score":lowest_score}

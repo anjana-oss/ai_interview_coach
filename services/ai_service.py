@@ -59,5 +59,5 @@ def evaluate_answer(question,answer):
 
     response=client.models.generate_content(model="gemini-2.5-flash",contents=prompt)
     
-    result=json.loads(response.text)
+    result=json.loads(response.text) #make dictionart to string-
     return result
