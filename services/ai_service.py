@@ -40,16 +40,17 @@ def evaluate_answer(question,answer):
 
        {{
     "score": 0,
-    "strengths": [
+    "strength": [
         ""
     ],
-    "weaknesses": [
+    "weakness": [
         ""
     ],
-    "improvements": [
+    "improvement": [
         ""
     ],
-    "ideal_answer": ""
+    "ideal_answer": "",
+    "feedback":""
        }}
 
     Do not write markdown.

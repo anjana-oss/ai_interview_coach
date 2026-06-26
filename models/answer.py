@@ -6,5 +6,9 @@ class Answer(SQLModel, table=True):
     question_id: int
     score: float
     feedback: str
+    strength: str
     answer_text: str
     response_time: float
+    ideal_answer: str
+    weakness: str
+    improvement: str

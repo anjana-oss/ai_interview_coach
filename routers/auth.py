@@ -12,6 +12,7 @@ from models.interview_session import InterviewSession
 from services.ai_service import generate_question
 from models.question import Questions
 from services.ai_service import evaluate_answer
+
 app = FastAPI()
 
 ALGORITHM = "HS256"
@@ -100,28 +101,37 @@ def interview(new_session: InterviewSession):
         session.commit()
         session.refresh(new_question)
 
-        return {"message": "interview strated",
-                "question_id":new_question.id,"question": question}
+        return {
+            "message": "interview strated",
+            "question_id": new_question.id,
+            "question": question,
+        }
 
 
 @app.post("/submit-answer")
 def submit(answer: AnswerSchema):
+    
     with Session(engine) as session:
+        
+        statement = select(Questions).where(Questions.id == answer.question_id)
+        question = session.exec(statement).first()
+
+        evaluation = evaluate_answer(question.question_text, answer.answer_text)
         new_answer = Answer(
             question_id=answer.question_id,
-            score=12.0,
-            feedback="good",
+            score=evaluation["score"],
+            feedback=evaluation["feedback"],
+            strength=str(evaluation["strength"]),
+            weakness=str(evaluation["weakness"]),
+            improvement=str(evaluation["improvement"]),
+            ideal_answer=evaluation["ideal_answer"],
             answer_text=answer.answer_text,
             response_time=12.5,
         )
+
         session.add(new_answer)
         session.commit()
         session.refresh(new_answer)
 
-        statement=select(Questions).where(Questions.id==answer.question_id)
-        question=session.exec(statement).first()
-        print(question)
-        print(type(question))
         
-        evaluation=evaluate_answer(question.question_text,answer.answer_text)
         return evaluation
