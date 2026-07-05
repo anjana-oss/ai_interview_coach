@@ -12,6 +12,7 @@ from models.interview_session import InterviewSession
 from services.ai_service import generate_question
 from models.question import Questions
 from services.ai_service import evaluate_answer
+from providers.gemini_provider import generate_followup_question
 
 app = FastAPI()
 
@@ -87,7 +88,7 @@ def interview(new_session: InterviewSession):
         session.refresh(interview)
 
         question = generate_question(
-            new_session.role, new_session.experience_level, new_session.difficulty
+            new_session.role, new_session.experience_level, new_session.difficulty,
         )
 
         new_question = Questions(
@@ -132,9 +133,26 @@ def submit(answer: AnswerSchema):
         session.add(new_answer)
         session.commit()
         session.refresh(new_answer)
-
         
-        return evaluation
+        
+        statement = select(InterviewSession).where(Questions.session_id == InterviewSession.id)
+        interview = session.exec(statement).first()
+        followup_question=generate_followup_question(previous_question=question.question_text,
+        user_answer=answer.answer_text,role=interview.role,experience_level=interview.experience_level,
+        difficulty=interview.difficulty)
+         
+         
+        new_question = Questions(
+            session_id=interview.id,
+            question_text=str(followup_question),
+            topic=interview.role,
+            difficulty=interview.difficulty,
+        )
+
+        session.add(new_question)
+        session.commit()
+        
+        return {"evaluation":evaluation,"followup_question":followup_question,"question_id":new_question.id}
 
 
 
