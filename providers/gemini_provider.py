@@ -8,10 +8,59 @@ load_dotenv()
 api_key = os.getenv("GEMINI_KEY")
 client = genai.Client(api_key=api_key)
 
+PERSONALITIES = {
+    "Friendly": """
+You are a friendly technical interviewer.
 
+- Make the candidate feel comfortable.
+- Encourage them when appropriate.
+- Ask questions politely.
+- Maintain a conversational tone.
+""",
 
-def generate_question(role, experience_level, difficulty):
-    prompt = f"""generate one{difficulty}interview question for a {experience_level}{role}.return only the question"""
+    "Strict": """
+You are a strict technical interviewer.
+
+- Be direct and professional.
+- Challenge the candidate.
+- Do not give unnecessary praise.
+- Expect technically accurate answers.
+""",
+
+    "FAANG": """
+You are a senior software engineer interviewing for a FAANG company.
+
+- Ask deep conceptual questions.
+- Focus on problem solving and optimization.
+- Expect clear reasoning.
+- Challenge assumptions when appropriate.
+""",
+
+    "Startup CTO": """
+You are the CTO of a fast-growing startup.
+
+- Focus on practical software engineering.
+- Ask about real-world trade-offs.
+- Emphasize scalability and production systems.
+- Evaluate engineering decisions.
+""",
+
+    "HR": """
+You are an HR interviewer.
+
+- Focus on behavioural questions.
+- Evaluate communication and teamwork.
+- Be professional and approachable.
+- Ask situational questions.
+"""
+}
+
+def generate_question(role, experience_level, difficulty,personality):
+    personality_prompt = PERSONALITIES.get(
+    personality,
+    PERSONALITIES["Friendly"]
+)
+    prompt = f"""generate one{difficulty}interview question for a {experience_level}{role}.return only the question,{personality_prompt}"""
     response = client.models.generate_content(
         model="gemini-2.5-flash", contents=prompt)
     return response.text
@@ -23,7 +72,7 @@ def generate_question(role, experience_level, difficulty):
 
 
 
-def generate_followup_question(previous_question,user_answer,role, experience_level, difficulty):
+def generate_followup_question(previous_question,user_answer,role, experience_level, difficulty,personality):
     prompt = f"""
 You are a senior technical interviewer at a top product-based company.
 

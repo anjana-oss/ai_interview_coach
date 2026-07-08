@@ -20,6 +20,7 @@ app = FastAPI()
 ALGORITHM = "HS256"
 SECRET_KEY = "jshfbjh3487"
 
+
 def create_token(email, user_id):
     payload = {"email": email, "user_id": user_id}
     token = jwt.encode(payload, SECRET_KEY, ALGORITHM)
@@ -88,7 +89,10 @@ def interview(new_session: InterviewSession):
         session.refresh(interview)
 
         question = generate_question(
-            new_session.role, new_session.experience_level, new_session.difficulty,
+            new_session.role,
+            new_session.experience_level,
+            new_session.difficulty,
+            new_session.personality,
         )
 
         new_question = Questions(
@@ -111,9 +115,9 @@ def interview(new_session: InterviewSession):
 
 @app.post("/submit-answer")
 def submit(answer: AnswerSchema):
-    
+
     with Session(engine) as session:
-        
+
         statement = select(Questions).where(Questions.id == answer.question_id)
         question = session.exec(statement).first()
 
@@ -133,15 +137,19 @@ def submit(answer: AnswerSchema):
         session.add(new_answer)
         session.commit()
         session.refresh(new_answer)
-        
-        
-        statement = select(InterviewSession).where(Questions.session_id == InterviewSession.id)
+        statement = select(InterviewSession).where(
+            InterviewSession.id == question.session_id
+        )
         interview = session.exec(statement).first()
-        followup_question=generate_followup_question(previous_question=question.question_text,
-        user_answer=answer.answer_text,role=interview.role,experience_level=interview.experience_level,
-        difficulty=interview.difficulty)
-         
-         
+        followup_question = generate_followup_question(
+            previous_question=question.question_text,
+            user_answer=answer.answer_text,
+            role=interview.role,
+            experience_level=interview.experience_level,
+            difficulty=interview.difficulty,
+            personality=interview.personality,
+        )
+
         new_question = Questions(
             session_id=interview.id,
             question_text=str(followup_question),
@@ -151,46 +159,48 @@ def submit(answer: AnswerSchema):
 
         session.add(new_question)
         session.commit()
-        
-        return {"evaluation":evaluation,"followup_question":followup_question,"question_id":new_question.id}
 
+        return {
+            "evaluation": evaluation,
+            "followup_question": followup_question,
+            "question_id": new_question.id,
+        }
 
 
 @app.post("/interview-summary/{session_id}")
-def summary(session_id:int):
-    with Session(engine)as session:
-        statement=select(Questions).where(Questions.session_id==session_id)
-        questions=session.exec(statement).all()
-        
-        total_score=0
-        highest_score=0
-        lowest_score=10
-        questions_answered=0
-        average_score=0
-        
+def summary(session_id: int):
+    with Session(engine) as session:
+        statement = select(Questions).where(Questions.session_id == session_id)
+        questions = session.exec(statement).all()
+
+        total_score = 0
+        highest_score = 0
+        lowest_score = 10
+        questions_answered = 0
+        average_score = 0
+
         for question in questions:
-            statement=select(Answer).where(Answer.question_id==question.id)
-            answer=session.exec(statement).first()
-            
+            statement = select(Answer).where(Answer.question_id == question.id)
+            answer = session.exec(statement).first()
+
             if answer:
-                total_score+=answer.score
-                questions_answered+=1
-                
-                if answer.score>highest_score:
-                    highest_score=answer.score
-                    
-                if answer.score<lowest_score:
-                    lowest_score=answer.score
-                    
-                    
-                if questions_answered>0:
-                    average_score+=total_score/questions_answered
+                total_score += answer.score
+                questions_answered += 1
+
+                if answer.score > highest_score:
+                    highest_score = answer.score
+
+                if answer.score < lowest_score:
+                    lowest_score = answer.score
+
+                if questions_answered > 0:
+                    average_score += total_score / questions_answered
                 else:
-                    average_score=0
-                    
-                    
-        return{
-             "questions_answered":questions_answered,
-             "average_score":average_score,
-             "hghest_score":highest_score,
-             "lowest_score":lowest_score}
+                    average_score = 0
+
+        return {
+            "questions_answered": questions_answered,
+            "average_score": average_score,
+            "hghest_score": highest_score,
+            "lowest_score": lowest_score,
+        }
