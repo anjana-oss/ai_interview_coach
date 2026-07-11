@@ -143,6 +143,7 @@ def evaluate_answer(question,answer):
     Do not use ```json.
     Return only the JSON object."""
 
+<<<<<<< HEAD
     response = client.models.generate_content(
     model="gemini-2.5-flash",
     contents=prompt,
@@ -153,3 +154,9 @@ def evaluate_answer(question,answer):
 )
     
     return response.parsed
+=======
+    response=client.models.generate_content(model="gemini-2.5-flash",contents=prompt)
+    
+    result=json.loads(response.text) #make dictionart to string-
+    return result
+>>>>>>> 09ced80fa498994370b7dcf14a035e8d92b3055f
