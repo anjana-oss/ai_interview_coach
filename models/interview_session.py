@@ -8,3 +8,4 @@ class InterviewSession(SQLModel,table=True):
     difficulty:str
     status:str
     duration:int
+    personality:str
