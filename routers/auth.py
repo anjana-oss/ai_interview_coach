@@ -13,7 +13,7 @@ from services.ai_service import generate_question
 from models.question import Questions
 from services.ai_service import evaluate_answer
 from providers.gemini_provider import generate_followup_question
-
+from providers.context_builder import build_context
 app = FastAPI()
 
 
@@ -142,15 +142,14 @@ def submit(answer: AnswerSchema):
             InterviewSession.id == question.session_id
         )
         interview = session.exec(statement).first()
-        followup_question = generate_followup_question(
-            previous_question=question.question_text,
-            user_answer=answer.answer_text,
-            role=interview.role,
-            experience_level=interview.experience_level,
-            difficulty=interview.difficulty,
-            personality=interview.personality,
-        )
+        
+        context = build_context(
+            session=session,
+            interview_id=interview.id,
+)
 
+        followup_question = generate_followup_question(context)
+        
         new_question = Questions(
             session_id=interview.id,
             question_text=str(followup_question),

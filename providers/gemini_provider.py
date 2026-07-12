@@ -3,9 +3,10 @@ from dotenv import load_dotenv
 import os
 import json
 load_dotenv()
-
 from schemas_evaluaton import EvaluationResponse
 from google.genai import types
+from providers.context_builder import build_context
+
 
 api_key = os.getenv("GEMINI_KEY")
 client = genai.Client(api_key=api_key)
@@ -70,35 +71,10 @@ def generate_question(role, experience_level, difficulty,personality):
 
 
 
-
-
-
-
-def generate_followup_question(previous_question,user_answer,role, experience_level, difficulty,personality):
-    prompt = f"""
-You are a senior technical interviewer at a top product-based company.
-
-Role: {role}
-Experience Level: {experience_level}
-Difficulty: {difficulty}
-
-Previous Interview Question:
-{previous_question}
-
-Candidate's Answer:
-{user_answer}
-
-Your task:
-- Analyze the candidate's answer.
-- If the answer is correct, ask a deeper follow-up question on the same topic.
-- If the answer is partially correct, ask a question that helps the candidate explain or improve their understanding.
-- If the answer is incorrect, ask an easier follow-up question that tests the same concept.
-- Keep the conversation natural like a real technical interview.
-- Do NOT change the topic unless absolutely necessary.
-- Return ONLY the follow-up interview question.
-"""
+def generate_followup_question(context:str):
+    
     response = client.models.generate_content(
-        model="gemini-2.5-flash", contents=prompt
+        model="gemini-2.5-flash", contents=context
     )
     return response.text
 
@@ -143,7 +119,6 @@ def evaluate_answer(question,answer):
     Do not use ```json.
     Return only the JSON object."""
 
-<<<<<<< HEAD
     response = client.models.generate_content(
     model="gemini-2.5-flash",
     contents=prompt,
@@ -154,9 +129,3 @@ def evaluate_answer(question,answer):
 )
     
     return response.parsed
-=======
-    response=client.models.generate_content(model="gemini-2.5-flash",contents=prompt)
-    
-    result=json.loads(response.text) #make dictionart to string-
-    return result
->>>>>>> 09ced80fa498994370b7dcf14a035e8d92b3055f
