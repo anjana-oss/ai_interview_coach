@@ -24,8 +24,6 @@ def build_context(session: Session, interview_id: int):
     )
 
     answer = session.exec(statement).first()
-    print(question.id)
-    print(answer)
     context = f"""
 You are a senior technical interviewer.
 
