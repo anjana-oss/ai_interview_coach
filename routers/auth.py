@@ -14,11 +14,16 @@ from models.question import Questions
 from services.ai_service import evaluate_answer
 from providers.gemini_provider import generate_followup_question
 from providers.context_builder import build_context
+import os
+from dotenv import load_dotenv
+
+load_dotenv()
 app = FastAPI()
 
 
 ALGORITHM = "HS256"
-SECRET_KEY = "jshfbjh3487"
+SECRET_KEY = os.getenv("SECRET_KEY")
+print(SECRET_KEY)
 
 
 def create_token(email, user_id):
@@ -82,7 +87,7 @@ def interview(new_session: InterviewSession):
             difficulty=new_session.difficulty,
             status="started",
             duration=0,
-        personality=new_session.personality
+            personality=new_session.personality,
         )
 
         session.add(interview)
@@ -142,14 +147,14 @@ def submit(answer: AnswerSchema):
             InterviewSession.id == question.session_id
         )
         interview = session.exec(statement).first()
-        
+
         context = build_context(
             session=session,
             interview_id=interview.id,
-)
+        )
 
         followup_question = generate_followup_question(context)
-        
+
         new_question = Questions(
             session_id=interview.id,
             question_text=str(followup_question),
