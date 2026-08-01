@@ -9,3 +9,4 @@ class InterviewSession(SQLModel,table=True):
     status:str
     duration:int
     personality:str
+    current_question:int

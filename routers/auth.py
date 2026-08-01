@@ -82,7 +82,8 @@ def interview(new_session: InterviewSession):
             difficulty=new_session.difficulty,
             status="started",
             duration=0,
-        personality=new_session.personality
+        personality=new_session.personality,
+        current_question=new_session.id
         )
 
         session.add(interview)
@@ -106,6 +107,10 @@ def interview(new_session: InterviewSession):
         session.add(new_question)
         session.commit()
         session.refresh(new_question)
+        interview.current_question=new_question.id
+        session.add(interview)
+        session.commit()
+        session.refresh(interview)
 
         return {
             "message": "interview strated",
