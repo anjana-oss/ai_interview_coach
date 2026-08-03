@@ -14,11 +14,16 @@ from models.question import Questions
 from services.ai_service import evaluate_answer
 from providers.gemini_provider import generate_followup_question
 from providers.context_builder import build_context
+import os
+from dotenv import load_dotenv
+
+load_dotenv()
 app = FastAPI()
 
 
 ALGORITHM = "HS256"
-SECRET_KEY = "jshfbjh3487"
+SECRET_KEY = os.getenv("SECRET_KEY")
+print(SECRET_KEY)
 
 
 def create_token(email, user_id):
