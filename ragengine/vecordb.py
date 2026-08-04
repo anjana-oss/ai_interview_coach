@@ -1,6 +1,4 @@
 import chromadb
-
-
 client = chromadb.Client()
 collection = client.get_or_create_collection(
     name="resume_collection"
@@ -8,7 +6,6 @@ collection = client.get_or_create_collection(
 
 
 def store_embeddings(chunks, embeddings):
-
     ids = [str(i) for i in range(len(chunks))]
     collection.add(
         ids=ids,
@@ -22,7 +19,6 @@ def store_embeddings(chunks, embeddings):
 
 
 def retrieve_chunks(query_embedding, top_k=3):
-
     results = collection.query(
         query_embeddings=[query_embedding],
         n_results=top_k

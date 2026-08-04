@@ -16,14 +16,25 @@ from providers.gemini_provider import generate_followup_question
 from providers.context_builder import build_context
 import os
 from dotenv import load_dotenv
-
+from fastapi import APIRouter, UploadFile, File
+import shutil
+from pathlib import Path
 load_dotenv()
-app = FastAPI()
 
+router = APIRouter()
+app = FastAPI()
+app.include_router(router)
+
+from ragengine.rag import (
+    extract_pdf_text,
+    chunk_text,
+    create_embeddings
+)
+
+from ragengine.vecordb import store_embeddings
 
 ALGORITHM = "HS256"
 SECRET_KEY = os.getenv("SECRET_KEY")
-print(SECRET_KEY)
 
 
 def create_token(email, user_id):
@@ -214,3 +225,21 @@ def summary(session_id: int):
             "hghest_score": highest_score,
             "lowest_score": lowest_score,
         }
+
+
+
+@router.post("/upload_resume")
+async def upload_resume(file: UploadFile = File(...)):
+    
+    save_path = Path("uploads") / file.filename
+    save_path.parent.mkdir(exist_ok=True)
+    with open(save_path, "wb") as buffer:
+        shutil.copyfileobj(file.file, buffer)
+    text = extract_pdf_text(str(save_path))
+    chunks = chunk_text(text)
+    embeddings = create_embeddings(chunks)
+    store_embeddings(chunks, embeddings)
+    
+    return {
+        "message": "Resume uploaded and processed successfully!"
+    }
