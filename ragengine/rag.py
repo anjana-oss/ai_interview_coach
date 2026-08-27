@@ -67,3 +67,43 @@ Answer:
         contents=prompt
     )
     return response.text
+
+
+
+def generate_resume_question(
+    role,
+    experience_level,
+    difficulty,
+    personality,
+    retrieved_chunks
+):
+    context = "\n".join(retrieved_chunks)
+
+    prompt = f"""
+You are an AI technical interviewer.
+
+Candidate role: {role}
+Experience level: {experience_level}
+Difficulty: {difficulty}
+Interview personality: {personality}
+
+Candidate resume context:
+{context}
+
+Generate ONE interview question based specifically on the candidate's
+resume and the target role.
+
+Rules:
+- The question must be relevant to the candidate's resume.
+- Do not invent projects, skills, or experience not present in the context.
+- Match the requested difficulty.
+- Match the candidate's experience level.
+- Return ONLY the interview question.
+"""
+
+    response = client.models.generate_content(
+        model="gemini-2.5-flash",
+        contents=prompt
+    )
+
+    return response.text

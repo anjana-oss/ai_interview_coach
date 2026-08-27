@@ -13,8 +13,6 @@ def store_embeddings(chunks, embeddings):
         embeddings=embeddings
     )
     data=collection.get()
-    print(data)
-    print("Embeddings Stored Successfully!")
 
 
 
@@ -23,4 +21,10 @@ def retrieve_chunks(query_embedding, top_k=3):
         query_embeddings=[query_embedding],
         n_results=top_k
     )
-    return results["documents"][0]
+
+    documents = results.get("documents")
+
+    if not documents:
+        return []
+
+    return documents[0]

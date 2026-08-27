@@ -19,19 +19,22 @@ from dotenv import load_dotenv
 from fastapi import APIRouter, UploadFile, File
 import shutil
 from pathlib import Path
+from providers.gemini_provider import generate_interview_summary
+from providers.context_builder import build_context
+
 load_dotenv()
 
-router = APIRouter()
 app = FastAPI()
-app.include_router(router)
 
 from ragengine.rag import (
     extract_pdf_text,
     chunk_text,
-    create_embeddings
+    create_embeddings,
+    generate_resume_question,
+    create_query_embedding,
 )
 
-from ragengine.vecordb import store_embeddings
+from ragengine.vecordb import store_embeddings, retrieve_chunks
 
 ALGORITHM = "HS256"
 SECRET_KEY = os.getenv("SECRET_KEY")
@@ -98,19 +101,36 @@ def interview(new_session: InterviewSession):
             difficulty=new_session.difficulty,
             status="started",
             duration=0,
-        personality=new_session.personality,
-        current_question=new_session.id
+            personality=new_session.personality,
+            current_question=new_session.id,
         )
-
+        resume_chunks = retrieve_chunks(
+            create_query_embedding(
+                f"{new_session.role} {new_session.experience_level} {new_session.difficulty}"
+            )
+        )
         session.add(interview)
         session.commit()
         session.refresh(interview)
 
-        question = generate_question(
+        query = f"""
+           Generate an interview question for a {new_session.role}
+           candidate with {new_session.experience_level} experience,
+                     at {new_session.difficulty} difficulty level.
+            """
+
+        query_embedding = create_query_embedding(query)
+        resume_chunks = retrieve_chunks(query_embedding, top_k=5)
+        print("retrieved resume chunk")
+        for chunk in resume_chunks:
+            print(chunk)
+
+        question = generate_resume_question(
             new_session.role,
             new_session.experience_level,
             new_session.difficulty,
             new_session.personality,
+            resume_chunks,
         )
 
         new_question = Questions(
@@ -123,7 +143,7 @@ def interview(new_session: InterviewSession):
         session.add(new_question)
         session.commit()
         session.refresh(new_question)
-        interview.current_question=new_question.id
+        interview.current_question = new_question.id
         session.add(interview)
         session.commit()
         session.refresh(interview)
@@ -132,6 +152,7 @@ def interview(new_session: InterviewSession):
             "message": "interview strated",
             "question_id": new_question.id,
             "question": question,
+            "session_id":interview.id
         }
 
 
@@ -142,6 +163,8 @@ def submit(answer: AnswerSchema):
 
         statement = select(Questions).where(Questions.id == answer.question_id)
         question = session.exec(statement).first()
+        if question is None:
+            return {"error"}
 
         evaluation = evaluate_answer(question.question_text, answer.answer_text)
         new_answer = Answer(
@@ -163,14 +186,17 @@ def submit(answer: AnswerSchema):
             InterviewSession.id == question.session_id
         )
         interview = session.exec(statement).first()
-        
+        if interview is None:
+            return {"error"}
+
+        query_embedding = create_query_embedding(question.question_text)
+        resume_chunks = retrieve_chunks(query_embedding)
+
         context = build_context(
-            session=session,
-            interview_id=interview.id,
-)
+            session=session, interview_id=interview.id, resume_chunks=resume_chunks
+        )
 
         followup_question = generate_followup_question(context)
-        
         new_question = Questions(
             session_id=interview.id,
             question_text=str(followup_question),
@@ -214,32 +240,56 @@ def summary(session_id: int):
                 if answer.score < lowest_score:
                     lowest_score = answer.score
 
-                if questions_answered > 0:
-                    average_score += total_score / questions_answered
-                else:
-                    average_score = 0
+        if questions_answered > 0:
+            average_score += total_score / questions_answered
+        else:
+            average_score = 0
+        summary_context = f"""
+        Interview Summary
 
-        return {
-            "questions_answered": questions_answered,
-            "average_score": average_score,
-            "hghest_score": highest_score,
-            "lowest_score": lowest_score,
-        }
+        Questions answered: {questions_answered}
+        Average score: {average_score}
+        Highest score: {highest_score}
+        Lowest score: {lowest_score}
+
+        Candidate performance:
+            """
+        for question in questions:
+            statement = select(Answer).where(Answer.question_id == question.id)
+            answer = session.exec(statement).first()
+            if answer:
+                summary_context += f"""
+                Question: {question.question_text}
+                nswer: {answer.answer_text}
+                Score: {answer.score}
+                Strength: {answer.strength}
+                Weakness: {answer.weakness}
+                Improvement: {answer.improvement}
+                Ideal Answer: {answer.ideal_answer}"""
+
+            if questions_answered > 0:
+                ai_summary = generate_interview_summary(summary_context)
+            else:
+                ai_summary = None
+            return {
+                "questions_answered": questions_answered,
+                "average_score": average_score,
+                "hghest_score": highest_score,
+                "lowest_score": lowest_score,
+                "ai_summary": ai_summary,
+            }
 
 
-
-@router.post("/upload_resume")
+@app.post("/upload_resume")
 async def upload_resume(file: UploadFile = File(...)):
-    
     save_path = Path("uploads") / file.filename
+
     save_path.parent.mkdir(exist_ok=True)
+
     with open(save_path, "wb") as buffer:
-        shutil.copyfileobj(file.file, buffer)
-    text = extract_pdf_text(str(save_path))
-    chunks = chunk_text(text)
-    embeddings = create_embeddings(chunks)
-    store_embeddings(chunks, embeddings)
-    
-    return {
-        "message": "Resume uploaded and processed successfully!"
-    }
+        buffer.write(await file.read())
+    resume_text = extract_pdf_text(str(save_path))
+    resume_chunks = chunk_text(resume_text)
+    embeddings = create_embeddings(resume_chunks)
+    store_embeddings(resume_chunks, embeddings)
+    return {"message": "Resume uploaded successfully", "chunks": len(resume_chunks)}

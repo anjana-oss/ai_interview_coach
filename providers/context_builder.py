@@ -3,11 +3,14 @@ from sqlmodel import Session, select
 from models.interview_session import InterviewSession
 from models.question import Questions
 from models.answer import Answer
+from ragengine.vecordb import retrieve_chunks
 
 
-def build_context(session: Session, interview_id: int):
+def build_context(session: Session, interview_id: int,resume_chunks:list[str]):
 
     interview = session.get(InterviewSession, interview_id)
+    if interview is None:
+        raise ValueError("Interview session not found")
 
     statement = (
         select(Questions)
@@ -16,6 +19,8 @@ def build_context(session: Session, interview_id: int):
     )
 
     question = session.exec(statement).first()
+    if question is None:
+        raise ValueError("Question not found")
 
     statement = (
         select(Answer)
@@ -24,6 +29,8 @@ def build_context(session: Session, interview_id: int):
     )
 
     answer = session.exec(statement).first()
+    if answer is None:
+        raise ValueError("Answer not found")
     print(question.id)
     print(answer)
     context = f"""
@@ -60,16 +67,28 @@ Improvement:
 Ideal Answer:
 {answer.ideal_answer}
 
+Resume context:
+{chr(10).join(resume_chunks)}
+
 Instructions
 ------------
-Ask ONE follow-up technical interview question.
+You are an adaptive technical interviewer.
 
-The question should:
-- Match the candidate's experience level.
-- Match the interview difficulty.
-- Match the interviewer personality.
-- Focus on the candidate's weakness.
-- Do not repeat the previous question.
+Generate ONE follow-up question based on:
+1. The candidate's previous answer.
+2. The evaluation of that answer.
+3. The candidate's resume context.
+4. The candidate's role and experience level.
+5. The current interview difficulty.
+
+Rules:
+- If the candidate is strong, go deeper into the same concept.
+- If the candidate is partially correct, ask a clarification or depth question.
+- If the candidate is weak, ask a simpler question that tests the same underlying concept.
+- Use the resume when it provides relevant project or technology context.
+- Do not invent experience or technologies not present in the resume.
+- Do not repeat a previous question.
+- Ask exactly ONE technical interview question.
 - Return ONLY the question.
 """
 

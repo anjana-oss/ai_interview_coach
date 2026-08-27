@@ -127,5 +127,39 @@ def evaluate_answer(question,answer):
         response_schema=EvaluationResponse,
     ),
 )
+    if response.parsed is None:
+        raise ValueError("gemini didnt return any valid evaluation")
+        
     
+    return response.parsed
+
+
+
+
+def generate_interview_summary(context: str):
+    prompt = f"""
+You are a senior technical interviewer.
+
+Analyze the candidate's complete interview performance.
+
+{context}
+
+Return ONLY valid JSON with:
+{{
+    "overall_assessment": "",
+    "strengths": [],
+    "weaknesses": [],
+    "improvement_areas": [],
+    "recommended_topics": []
+}}
+"""
+
+    response = client.models.generate_content(
+        model="gemini-2.5-flash",
+        contents=prompt,
+        config=types.GenerateContentConfig(
+            response_mime_type="application/json"
+        )
+    )
+
     return response.parsed
