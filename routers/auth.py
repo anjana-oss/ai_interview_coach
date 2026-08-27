@@ -16,11 +16,14 @@ from providers.gemini_provider import generate_followup_question
 from providers.context_builder import build_context
 import os
 from dotenv import load_dotenv
-from fastapi import APIRouter, UploadFile, File
+from fastapi import APIRouter, UploadFile, File,Depends
 import shutil
 from pathlib import Path
 from providers.gemini_provider import generate_interview_summary
 from providers.context_builder import build_context
+from fastapi import Header, HTTPException
+from resume import Resume
+from sqlmodel import Session,select
 
 load_dotenv()
 
@@ -37,7 +40,7 @@ from ragengine.rag import (
 from ragengine.vecordb import store_embeddings, retrieve_chunks
 
 ALGORITHM = "HS256"
-SECRET_KEY = os.getenv("SECRET_KEY")
+SECRET_KEY = os.environ["SECRET_KEY"]
 
 
 def create_token(email, user_id):
@@ -52,6 +55,19 @@ def verify_token(token):
         return payload
     except:
         return None
+
+
+
+
+def get_current_user(authorization: str = Header(...)):
+    if not authorization.startswith("Bearer "):
+        raise HTTPException(status_code=401, detail="Invalid authorization header")
+    token = authorization.split(" ")[1]
+    payload = verify_token(token)
+    if not payload:
+        raise HTTPException(status_code=401, detail="Invalid or expired token")
+    return payload
+
 
 
 @app.post("/signup")
@@ -103,12 +119,14 @@ def interview(new_session: InterviewSession):
             duration=0,
             personality=new_session.personality,
             current_question=new_session.id,
+            resume_id=new_session.resume_id
         )
         resume_chunks = retrieve_chunks(
             create_query_embedding(
-                f"{new_session.role} {new_session.experience_level} {new_session.difficulty}"
+                f"{new_session.role} {new_session.experience_level} {new_session.difficulty}"),new_session.user_id,
+            new_session.resume_id,top_k=5
             )
-        )
+        
         session.add(interview)
         session.commit()
         session.refresh(interview)
@@ -120,7 +138,7 @@ def interview(new_session: InterviewSession):
             """
 
         query_embedding = create_query_embedding(query)
-        resume_chunks = retrieve_chunks(query_embedding, top_k=5)
+        resume_chunks = retrieve_chunks(query_embedding,new_session.user_id,new_session.resume_id, top_k=5)
         print("retrieved resume chunk")
         for chunk in resume_chunks:
             print(chunk)
@@ -138,6 +156,7 @@ def interview(new_session: InterviewSession):
             question_text=str(question),
             topic=new_session.role,
             difficulty=new_session.difficulty,
+            
         )
 
         session.add(new_question)
@@ -157,10 +176,10 @@ def interview(new_session: InterviewSession):
 
 
 @app.post("/submit-answer")
-def submit(answer: AnswerSchema):
+def submit(answer: AnswerSchema,current_user: dict = Depends(get_current_user)):
 
     with Session(engine) as session:
-
+        user_id = current_user["user_id"]
         statement = select(Questions).where(Questions.id == answer.question_id)
         question = session.exec(statement).first()
         if question is None:
@@ -190,7 +209,7 @@ def submit(answer: AnswerSchema):
             return {"error"}
 
         query_embedding = create_query_embedding(question.question_text)
-        resume_chunks = retrieve_chunks(query_embedding)
+        resume_chunks = retrieve_chunks(query_embedding,user_id,interview.resume_id,top_k=5)
 
         context = build_context(
             session=session, interview_id=interview.id, resume_chunks=resume_chunks
@@ -281,15 +300,68 @@ def summary(session_id: int):
 
 
 @app.post("/upload_resume")
-async def upload_resume(file: UploadFile = File(...)):
-    save_path = Path("uploads") / file.filename
+async def upload_resume(
+    file: UploadFile = File(...),
+    current_user: dict = Depends(get_current_user)
+):
+    user_id = current_user["user_id"]
 
-    save_path.parent.mkdir(exist_ok=True)
+    with Session(engine) as session:
 
-    with open(save_path, "wb") as buffer:
-        buffer.write(await file.read())
-    resume_text = extract_pdf_text(str(save_path))
-    resume_chunks = chunk_text(resume_text)
-    embeddings = create_embeddings(resume_chunks)
-    store_embeddings(resume_chunks, embeddings)
-    return {"message": "Resume uploaded successfully", "chunks": len(resume_chunks)}
+        resume = Resume(
+            user_id=user_id,
+            filename=file.filename
+        )
+
+        session.add(resume)
+        session.commit()
+        session.refresh(resume)
+
+        save_path = Path("uploads") / file.filename
+        save_path.parent.mkdir(exist_ok=True)
+
+        with open(save_path, "wb") as buffer:
+            buffer.write(await file.read())
+
+        resume_text = extract_pdf_text(str(save_path))
+        resume_chunks = chunk_text(resume_text)
+        embeddings = create_embeddings(resume_chunks)
+
+        store_embeddings(
+            resume_chunks,
+            embeddings,
+            user_id,
+            resume.id
+        )
+
+    return {
+        "message": "Resume uploaded successfully",
+        "resume_id": resume.id,
+        "filename": resume.filename,
+        "chunks": len(resume_chunks)
+    }
+    
+    
+    
+    
+    
+@app.get("/my-resumes")
+def my_resumes(current_user: dict = Depends(get_current_user)):
+    with Session(engine) as session:
+
+        statement = select(Resume).where(
+            Resume.user_id == current_user["user_id"],
+            Resume.is_active == True
+        )
+
+        resumes = session.exec(statement).all()
+
+        return [
+            {
+                "id": resume.id,
+                "filename": resume.filename,
+                "uploaded_at": resume.uploaded_at,
+                "is_active": resume.is_active
+            }
+            for resume in resumes
+        ]

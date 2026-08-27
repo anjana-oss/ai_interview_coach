@@ -3,6 +3,7 @@ from sqlmodel import SQLModel,Field
 class InterviewSession(SQLModel,table=True):
     id:int|None=Field(default=None,primary_key=True)
     user_id:int
+    resume_id:int
     role:str
     experience_level:str
     difficulty:str
