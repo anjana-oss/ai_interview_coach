@@ -42,3 +42,4 @@ pytest
 python-jose
 python-multipart
 chromadb
+pypdf
