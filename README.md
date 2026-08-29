@@ -434,11 +434,11 @@ The application is deployed using Render.
 
 Live API:
 
-    https://ai-interview-coach-bv0q.onrender.com
+   https://ai-interview-coach-bv0q.onrender.com
 
 Interactive Swagger documentation:
 
-    https://ai-interview-coach-bv0q.onrender.com/docs
+   https://ai-interview-coach-bv0q.onrender.com/docs
 
 Production configuration uses environment variables for API keys, authentication secrets, and database credentials.
 
