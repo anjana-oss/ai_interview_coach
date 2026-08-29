@@ -18,17 +18,18 @@ jobs:
         env:
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: postgres
-          POSTGRES_DB: ai_interview_coach
+          POSTGRES_DB: ai_inerview_coach
         ports:
           - 5432:5432
         options: >-
-          --health-cmd="pg_isready -U postgres -d ai_interview_coach"
+          --health-cmd="pg_isready -U postgres -d ai_inerview_coach"
           --health-interval=10s
           --health-timeout=5s
           --health-retries=5
 
     env:
-      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/ai_interview_coach
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      GEMINI_KEY: ${{ secrets.GEMINI_KEY }}
 
     steps:
       - name: Checkout code
