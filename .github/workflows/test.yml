@@ -43,6 +43,11 @@ jobs:
 
       - name: Install dependencies
         run: pip install -r requirements.txt
+   
+
+      - name: Create database tables
+        run: python create_table.py
+
 
       - name: Run tests
         run: python -m pytest
