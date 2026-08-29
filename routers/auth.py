@@ -514,3 +514,14 @@ def end_interview(session_id: int, current_user: dict = Depends(get_current_user
             "session_id": interview.id,
             "status": interview.status,
         }
+
+
+
+
+@app.get("/")
+def root():
+    return {
+        "project": "AI Interview Coach",
+        "status": "online",
+        "docs": "/docs"
+    }
