@@ -44,7 +44,7 @@ def test_login_success():
 
 def test_login_wrong_password():
     response = client.post(
-        "/login", json={"email": "anjj@gmail.com", "password": "wrongpassword"}
+        "/login", json={"email": "anjjj@gmail.com", "password": "wrongpassword"}
     )
 
     assert response.status_code == 401
