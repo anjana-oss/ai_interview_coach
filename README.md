@@ -578,7 +578,7 @@ The project focuses on building a complete AI-powered backend workflow rather th
 
 ## Author
 
-Anjana
+Anjana Nv
 
 Computer Science Engineering Student
 
