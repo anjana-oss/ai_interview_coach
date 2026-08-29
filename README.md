@@ -309,7 +309,7 @@ The application exposes a REST API using FastAPI.
 
 Interactive Swagger documentation is available at:
 
-YOUR_RENDER_URL/docs
+https://ai-interview-coach-bv0q.onrender.com/docs
 
 ## Testing
 
