@@ -1,4 +1,9 @@
+import os
 from sqlmodel import create_engine
 
-DATABASE_URL = "postgresql://postgres:postgres@localhost:5432/ai_inerview_coach"
+DATABASE_URL = os.getenv("DATABASE_URL")
+
+if not DATABASE_URL:
+    raise ValueError("DATABASE_URL environment variable is not set")
+
 engine = create_engine(DATABASE_URL)

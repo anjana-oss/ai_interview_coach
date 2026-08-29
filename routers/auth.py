@@ -16,19 +16,20 @@ from providers.gemini_provider import generate_followup_question
 from providers.context_builder import build_context
 import os
 from dotenv import load_dotenv
-from fastapi import APIRouter, UploadFile, File,Depends
+from fastapi import APIRouter, UploadFile, File, Depends
 import shutil
 from pathlib import Path
 from providers.gemini_provider import generate_interview_summary
 from providers.context_builder import build_context
-from fastapi import Header, HTTPException
+from fastapi import Header, HTTPException, Request
+import time
 from resume import Resume
-from sqlmodel import Session,select
+from sqlmodel import Session, select
+from schemas.startinterview import StartInterviewRequest
+from datetime import datetime
+from fastapi.responses import JSONResponse
 
 load_dotenv()
-
-app = FastAPI()
-
 from ragengine.rag import (
     extract_pdf_text,
     chunk_text,
@@ -36,11 +37,41 @@ from ragengine.rag import (
     generate_resume_question,
     create_query_embedding,
 )
-
 from ragengine.vecordb import store_embeddings, retrieve_chunks
+
+app = FastAPI()
+
+
+@app.exception_handler(Exception)
+async def global_exception_handler(request: Request, exc: Exception):
+    return JSONResponse(status_code=500, content={"detail": "Internal server error"})
+
 
 ALGORITHM = "HS256"
 SECRET_KEY = os.environ["SECRET_KEY"]
+
+
+request_history = {}
+
+
+def check_rate_limit(user_id):
+    current_time = time.time()
+
+    if user_id not in request_history:
+        request_history[user_id] = []
+
+    request_history[user_id] = [
+        timestamp
+        for timestamp in request_history[user_id]
+        if current_time - timestamp < 60
+    ]
+
+    if len(request_history[user_id]) >= 10:
+        raise HTTPException(
+            status_code=429, detail="Too many requests. Please try again later."
+        )
+
+    request_history[user_id].append(current_time)
 
 
 def create_token(email, user_id):
@@ -56,18 +87,29 @@ def verify_token(token):
     except:
         return None
 
+def get_current_user(authorization: str | None = Header(None)):
+    if not authorization:
+        raise HTTPException(
+            status_code=401,
+            detail="Authorization header missing"
+        )
 
-
-
-def get_current_user(authorization: str = Header(...)):
     if not authorization.startswith("Bearer "):
-        raise HTTPException(status_code=401, detail="Invalid authorization header")
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid authorization header"
+        )
+
     token = authorization.split(" ")[1]
     payload = verify_token(token)
-    if not payload:
-        raise HTTPException(status_code=401, detail="Invalid or expired token")
-    return payload
 
+    if not payload:
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid or expired token"
+        )
+
+    return payload
 
 
 @app.post("/signup")
@@ -96,37 +138,55 @@ def login(user: Login):
         found_user = session.exec(statement).first()
 
         if not found_user:
-            return {"message": "user not found"}
+            raise HTTPException(status_code=404, detail="user not found")
 
-        if not bcrypt.checkpw(
-            user.password.encode(), found_user.password.encode()
-        ):  # plain pass,hashed pass
-            return {"message": "login failed"}
+        if not bcrypt.checkpw(user.password.encode(), found_user.password.encode()):
+            raise HTTPException(status_code=401, detail="login failed")
 
         token = create_token(found_user.email, found_user.id)
         return {"message": "login successful", "token": token}
 
 
 @app.post("/start-interview")
-def interview(new_session: InterviewSession):
+def interview(
+    new_session: StartInterviewRequest, current_user: dict = Depends(get_current_user)
+):
+    user_id = current_user["user_id"]
+    check_rate_limit(user_id)
     with Session(engine) as session:
+        resume_statement = select(Resume).where(
+            Resume.id == new_session.resume_id,
+            Resume.user_id == current_user["user_id"],
+            Resume.is_active == True,
+        )
+
+        resume = session.exec(resume_statement).first()
+
+        if not resume:
+            raise HTTPException(
+                status_code=404, detail="Resume not found or not active"
+            )
         interview = InterviewSession(
-            user_id=1,
+            user_id=current_user["user_id"],
             role=new_session.role,
             experience_level=new_session.experience_level,
             difficulty=new_session.difficulty,
             status="started",
             duration=0,
             personality=new_session.personality,
-            current_question=new_session.id,
-            resume_id=new_session.resume_id
+            current_question=None,
+            resume_id=new_session.resume_id,
+            started_at=datetime.utcnow(),
         )
         resume_chunks = retrieve_chunks(
             create_query_embedding(
-                f"{new_session.role} {new_session.experience_level} {new_session.difficulty}"),new_session.user_id,
-            new_session.resume_id,top_k=5
-            )
-        
+                f"{new_session.role} {new_session.experience_level} {new_session.difficulty}"
+            ),
+            current_user["user_id"],
+            new_session.resume_id,
+            top_k=5,
+        )
+
         session.add(interview)
         session.commit()
         session.refresh(interview)
@@ -138,10 +198,9 @@ def interview(new_session: InterviewSession):
             """
 
         query_embedding = create_query_embedding(query)
-        resume_chunks = retrieve_chunks(query_embedding,new_session.user_id,new_session.resume_id, top_k=5)
-        print("retrieved resume chunk")
-        for chunk in resume_chunks:
-            print(chunk)
+        resume_chunks = retrieve_chunks(
+            query_embedding, current_user["user_id"], new_session.resume_id, top_k=5
+        )
 
         question = generate_resume_question(
             new_session.role,
@@ -156,7 +215,6 @@ def interview(new_session: InterviewSession):
             question_text=str(question),
             topic=new_session.role,
             difficulty=new_session.difficulty,
-            
         )
 
         session.add(new_question)
@@ -171,19 +229,26 @@ def interview(new_session: InterviewSession):
             "message": "interview strated",
             "question_id": new_question.id,
             "question": question,
-            "session_id":interview.id
+            "session_id": interview.id,
         }
 
 
 @app.post("/submit-answer")
-def submit(answer: AnswerSchema,current_user: dict = Depends(get_current_user)):
+def submit(answer: AnswerSchema, current_user: dict = Depends(get_current_user)):
 
     with Session(engine) as session:
         user_id = current_user["user_id"]
-        statement = select(Questions).where(Questions.id == answer.question_id)
+        check_rate_limit(user_id)
+        statement = (
+            select(Questions)
+            .join(InterviewSession, Questions.session_id == InterviewSession.id)
+            .where(
+                Questions.id == answer.question_id, InterviewSession.user_id == user_id
+            )
+        )
         question = session.exec(statement).first()
         if question is None:
-            return {"error"}
+            raise HTTPException(status_code=404, detail="Question not found")
 
         evaluation = evaluate_answer(question.question_text, answer.answer_text)
         new_answer = Answer(
@@ -209,7 +274,9 @@ def submit(answer: AnswerSchema,current_user: dict = Depends(get_current_user)):
             return {"error"}
 
         query_embedding = create_query_embedding(question.question_text)
-        resume_chunks = retrieve_chunks(query_embedding,user_id,interview.resume_id,top_k=5)
+        resume_chunks = retrieve_chunks(
+            query_embedding, user_id, interview.resume_id, top_k=5
+        )
 
         context = build_context(
             session=session, interview_id=interview.id, resume_chunks=resume_chunks
@@ -233,9 +300,18 @@ def submit(answer: AnswerSchema,current_user: dict = Depends(get_current_user)):
         }
 
 
-@app.post("/interview-summary/{session_id}")
-def summary(session_id: int):
+@app.get("/interview-summary/{session_id}")
+def summary(session_id: int, current_user: dict = Depends(get_current_user)):
     with Session(engine) as session:
+        statement = select(InterviewSession).where(
+            InterviewSession.id == session_id,
+            InterviewSession.user_id == current_user["user_id"],
+        )
+
+        interview = session.exec(statement).first()
+
+        if not interview:
+            raise HTTPException(status_code=404, detail="Interview session not found")
         statement = select(Questions).where(Questions.session_id == session_id)
         questions = session.exec(statement).all()
 
@@ -301,17 +377,13 @@ def summary(session_id: int):
 
 @app.post("/upload_resume")
 async def upload_resume(
-    file: UploadFile = File(...),
-    current_user: dict = Depends(get_current_user)
+    file: UploadFile = File(...), current_user: dict = Depends(get_current_user)
 ):
     user_id = current_user["user_id"]
 
     with Session(engine) as session:
 
-        resume = Resume(
-            user_id=user_id,
-            filename=file.filename
-        )
+        resume = Resume(user_id=user_id, filename=file.filename)
 
         session.add(resume)
         session.commit()
@@ -327,31 +399,22 @@ async def upload_resume(
         resume_chunks = chunk_text(resume_text)
         embeddings = create_embeddings(resume_chunks)
 
-        store_embeddings(
-            resume_chunks,
-            embeddings,
-            user_id,
-            resume.id
-        )
+        store_embeddings(resume_chunks, embeddings, user_id, resume.id)
 
     return {
         "message": "Resume uploaded successfully",
         "resume_id": resume.id,
         "filename": resume.filename,
-        "chunks": len(resume_chunks)
+        "chunks": len(resume_chunks),
     }
-    
-    
-    
-    
-    
+
+
 @app.get("/my-resumes")
 def my_resumes(current_user: dict = Depends(get_current_user)):
     with Session(engine) as session:
 
         statement = select(Resume).where(
-            Resume.user_id == current_user["user_id"],
-            Resume.is_active == True
+            Resume.user_id == current_user["user_id"], Resume.is_active == True
         )
 
         resumes = session.exec(statement).all()
@@ -361,7 +424,79 @@ def my_resumes(current_user: dict = Depends(get_current_user)):
                 "id": resume.id,
                 "filename": resume.filename,
                 "uploaded_at": resume.uploaded_at,
-                "is_active": resume.is_active
+                "is_active": resume.is_active,
             }
             for resume in resumes
         ]
+
+
+@app.put("/resume/{resume_id}/activate")
+def activate_resume(resume_id: int, current_user: dict = Depends(get_current_user)):
+    with Session(engine) as session:
+
+        statement = select(Resume).where(
+            Resume.id == resume_id, Resume.user_id == current_user["user_id"]
+        )
+
+        resume = session.exec(statement).first()
+
+        if not resume:
+            raise HTTPException(
+                status_code=404, detail="Resume not found or not active"
+            )
+
+        active_statement = select(Resume).where(
+            Resume.user_id == current_user["user_id"], Resume.is_active == True
+        )
+
+        active_resumes = session.exec(active_statement).all()
+
+        for active_resume in active_resumes:
+            active_resume.is_active = False
+            session.add(active_resume)
+
+        resume.is_active = True
+        session.add(resume)
+
+        session.commit()
+        session.refresh(resume)
+
+        return {
+            "message": "Resume activated successfully",
+            "resume_id": resume.id,
+            "filename": resume.filename,
+            "is_active": resume.is_active,
+        }
+
+
+@app.post("/end-interview")
+def end_interview(session_id: int, current_user: dict = Depends(get_current_user)):
+    with Session(engine) as session:
+
+        statement = select(InterviewSession).where(
+            InterviewSession.id == session_id,
+            InterviewSession.user_id == current_user["user_id"],
+        )
+
+        interview = session.exec(statement).first()
+
+        if not interview:
+            raise HTTPException(status_code=404, detail="Interview session not found")
+
+        if interview.status == "completed":
+            raise HTTPException(status_code=400, detail="Interview already completed")
+
+        end_time = datetime.utcnow()
+        duration = int((end_time - interview.started_at).total_seconds())
+        interview.duration = duration
+        interview.status = "completed"
+
+        session.add(interview)
+        session.commit()
+        session.refresh(interview)
+
+        return {
+            "message": "Interview ended successfully",
+            "session_id": interview.id,
+            "status": interview.status,
+        }

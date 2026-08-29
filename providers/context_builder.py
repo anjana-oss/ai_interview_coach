@@ -31,8 +31,7 @@ def build_context(session: Session, interview_id: int,resume_chunks:list[str]):
     answer = session.exec(statement).first()
     if answer is None:
         raise ValueError("Answer not found")
-    print(question.id)
-    print(answer)
+   
     context = f"""
 You are a senior technical interviewer.
 
