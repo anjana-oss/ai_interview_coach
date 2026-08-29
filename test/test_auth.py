@@ -2,10 +2,25 @@ from fastapi.testclient import TestClient
 from routers.auth import app
 
 client = TestClient(app)
+import pytest
 
+
+@pytest.fixture(autouse=True)
+def create_test_users():
+    client.post(
+        "/signup",
+        json={
+            "username": "ci_test_user",
+            "email": "anjjj@gmail.com",
+            "password": "anjjj",
+        },
+    )
 
 def get_auth_headers():
-    response = client.post("/login", json={"email": "anjjj", "password": "anjjj"})
+    response = client.post(
+        "/login",
+        json={"email": "anjjj@gmail.com", "password": "anjjj"},
+    )
 
     token = response.json()["token"]
 
@@ -19,11 +34,13 @@ def test_login_missing_fields():
 
 
 def test_login_success():
-    response = client.post("/login", json={"email": "anjjj", "password": "anjjj"})
+    response = client.post(
+        "/login",
+        json={"email": "anjjj@gmail.com", "password": "anjjj"},
+    )
 
     assert response.status_code == 200
     assert "token" in response.json()
-
 
 def test_login_wrong_password():
     response = client.post(

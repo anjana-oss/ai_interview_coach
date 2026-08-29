@@ -6,7 +6,8 @@ from ragengine.vecordb import store_embeddings
 import os
 load_dotenv()
 from ragengine.vecordb import retrieve_chunks 
-client = genai.Client(api_key=os.getenv("GEMINI_KEY"))
+api_key = os.getenv("GEMINI_KEY")
+client = genai.Client(api_key=api_key) if api_key else None
 
 
 def extract_pdf_text(pdf_path):
