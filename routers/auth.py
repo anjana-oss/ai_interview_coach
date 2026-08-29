@@ -87,27 +87,19 @@ def verify_token(token):
     except:
         return None
 
+
 def get_current_user(authorization: str | None = Header(None)):
     if not authorization:
-        raise HTTPException(
-            status_code=401,
-            detail="Authorization header missing"
-        )
+        raise HTTPException(status_code=401, detail="Authorization header missing")
 
     if not authorization.startswith("Bearer "):
-        raise HTTPException(
-            status_code=401,
-            detail="Invalid authorization header"
-        )
+        raise HTTPException(status_code=401, detail="Invalid authorization header")
 
     token = authorization.split(" ")[1]
     payload = verify_token(token)
 
     if not payload:
-        raise HTTPException(
-            status_code=401,
-            detail="Invalid or expired token"
-        )
+        raise HTTPException(status_code=401, detail="Invalid or expired token")
 
     return payload
 
@@ -282,12 +274,34 @@ def submit(answer: AnswerSchema, current_user: dict = Depends(get_current_user))
             session=session, interview_id=interview.id, resume_chunks=resume_chunks
         )
 
-        followup_question = generate_followup_question(context)
+        if evaluation.score >= 8:
+            next_difficulty = "hard"
+        elif evaluation.score >= 5:
+            next_difficulty = "medium"
+        else:
+            next_difficulty = "easy"
+
+        adaptive_context = f"""
+        Previous interview context:
+        {context}
+
+        The candidate scored {evaluation.score}/10 on the previous question.
+
+        Generate the next interview question with difficulty: {next_difficulty}.
+
+        If the score is 8-10, make it harder.
+        If the score is 5-7, keep it around medium difficulty.
+        If the score is 0-4, make it easier.
+
+        Return only the interview question.
+        """
+
+        followup_question = generate_followup_question(adaptive_context)
         new_question = Questions(
             session_id=interview.id,
             question_text=str(followup_question),
             topic=interview.role,
-            difficulty=interview.difficulty,
+            difficulty=next_difficulty,
         )
 
         session.add(new_question)
