@@ -8,6 +8,49 @@ from providers.context_builder import build_context
 from groq import Groq
 
 load_dotenv()
+import time
+from sqlmodel import Session
+from database import engine
+from models.llm_log import LLMUsageLog
+
+# Approximate per-1M-token pricing (USD)
+PRICING_PER_1M = {
+    "gemini-2.5-flash": (0.15, 0.60),        # (input, output)
+    "llama-3.3-70b-versatile": (0.59, 0.79),
+}
+
+
+def log_llm_call(
+    provider: str,
+    model: str,
+    latency_ms: float,
+    prompt_tokens: int | None = None,
+    completion_tokens: int | None = None,
+    success: bool = True,
+    error_message: str | None = None,
+):
+    cost = None
+    if prompt_tokens is not None and completion_tokens is not None and model in PRICING_PER_1M:
+        in_rate, out_rate = PRICING_PER_1M[model]
+        cost = round((prompt_tokens * in_rate + completion_tokens * out_rate) / 1_000_000, 6)
+
+    try:
+        with Session(engine) as session:
+            session.add(
+                LLMUsageLog(
+                    provider=provider,
+                    model=model,
+                    latency_ms=round(latency_ms, 2),
+                    prompt_tokens=prompt_tokens,
+                    completion_tokens=completion_tokens,
+                    estimated_cost_usd=cost,
+                    success=success,
+                    error_message=error_message,
+                )
+            )
+            session.commit()
+    except Exception as e:
+        print(f"[observability] failed to log LLM call: {e}")
 
 api_key = os.getenv("GEMINI_KEY")
 
