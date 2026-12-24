@@ -41,6 +41,9 @@ from ragengine.vecordb import store_embeddings, retrieve_chunks_hybrid
 
 app = FastAPI()
 
+from routers.interview import router as interview_router
+app.include_router(interview_router)
+
 
 @app.exception_handler(Exception)
 async def global_exception_handler(request: Request, exc: Exception):
