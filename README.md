@@ -2,6 +2,23 @@
 
 An AI-powered technical interview platform that generates personalized interview questions, evaluates candidate answers, adapts interview difficulty based on performance, and uses resume context to create a more relevant interview experience.
 
+
+## Evaluation Metrics
+
+Evaluated via `evals/run_eval.py` against a golden dataset (`evals/dataset.json`) spanning weak, average, and strong backend engineering answers (each scored twice to measure judge consistency):
+
+| Metric | Result | Target |
+| :--- | :---: | :---: |
+| **Score Range Accuracy** | **100.0% (5/5)** | ≥ 80% |
+| **Scoring Consistency (±1 pt)** | **100.0% (5/5)** | ≥ 90% |
+| **Avg Score Delta (Run 1 vs Run 2)** | **0.2** | ≤ 0.5 |
+
+### Architecture Highlights
+- **Hybrid RAG:** ChromaDB dense vector search + BM25 keyword retrieval merged via Reciprocal Rank Fusion (RRF), with Cross-Encoder reranking.
+- **LLMOps Failover:** Automatic fallback from Gemini 2.5 Flash to Groq (`llama-3.3-70b-versatile`) on errors/timeouts.
+- **Observability:** PostgreSQL `llm_usage_logs` table tracking provider, model, latency (`ms`), token usage, estimated cost, and errors per call.
+
+
 ## Overview
 
 AI Interview Coach is a backend-focused AI application built with FastAPI, PostgreSQL, SQLModel, and Google Gemini.
