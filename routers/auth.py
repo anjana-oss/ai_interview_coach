@@ -28,6 +28,9 @@ from sqlmodel import Session, select
 from schemas.startinterview import StartInterviewRequest
 from datetime import datetime
 from fastapi.responses import JSONResponse
+from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
+
+security = HTTPBearer()
 
 load_dotenv()
 from ragengine.rag import (
@@ -37,9 +40,12 @@ from ragengine.rag import (
     generate_resume_question,
     create_query_embedding,
 )
-from ragengine.vecordb import store_embeddings, retrieve_chunks
+from ragengine.vecordb import store_embeddings, retrieve_chunks_hybrid
 
 app = FastAPI()
+
+from routers.interview import router as interview_router
+app.include_router(interview_router)
 
 
 @app.exception_handler(Exception)
@@ -88,14 +94,10 @@ def verify_token(token):
         return None
 
 
-def get_current_user(authorization: str | None = Header(None)):
-    if not authorization:
-        raise HTTPException(status_code=401, detail="Authorization header missing")
-
-    if not authorization.startswith("Bearer "):
-        raise HTTPException(status_code=401, detail="Invalid authorization header")
-
-    token = authorization.split(" ")[1]
+def get_current_user(
+    credentials: HTTPAuthorizationCredentials = Depends(security),
+):
+    token = credentials.credentials
     payload = verify_token(token)
 
     if not payload:
@@ -170,14 +172,14 @@ def interview(
             resume_id=new_session.resume_id,
             started_at=datetime.utcnow(),
         )
-        resume_chunks = retrieve_chunks(
-            create_query_embedding(
-                f"{new_session.role} {new_session.experience_level} {new_session.difficulty}"
-            ),
-            current_user["user_id"],
-            new_session.resume_id,
-            top_k=5,
-        )
+        initial_query = f"{new_session.role} {new_session.experience_level} {new_session.difficulty}"
+        resume_chunks = retrieve_chunks_hybrid(
+        initial_query,
+        create_query_embedding(initial_query),
+        current_user["user_id"],
+        new_session.resume_id,
+        top_k=5,
+    )
 
         session.add(interview)
         session.commit()
@@ -190,7 +192,7 @@ def interview(
             """
 
         query_embedding = create_query_embedding(query)
-        resume_chunks = retrieve_chunks(
+        resume_chunks = retrieve_chunks_hybrid(query,
             query_embedding, current_user["user_id"], new_session.resume_id, top_k=5
         )
 
@@ -266,7 +268,7 @@ def submit(answer: AnswerSchema, current_user: dict = Depends(get_current_user))
             return {"error"}
 
         query_embedding = create_query_embedding(question.question_text)
-        resume_chunks = retrieve_chunks(
+        resume_chunks = retrieve_chunks_hybrid(question.question_text,
             query_embedding, user_id, interview.resume_id, top_k=5
         )
 

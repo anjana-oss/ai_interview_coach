@@ -1,0 +1,42 @@
+[
+  {
+    "id": "q1_python_gil",
+    "resume_context": "Built a FastAPI backend in Python handling concurrent API requests and background tasks using asyncio.",
+    "question": "What is the Python GIL, and how does it affect concurrency in your FastAPI backend?",
+    "answer": "The Global Interpreter Lock (GIL) allows only one thread to execute Python bytecode at a time. In FastAPI, I/O-bound tasks like database or LLM calls still benefit from asyncio because the event loop switches tasks while waiting on I/O, while CPU-bound tasks need multiprocessing.",
+    "expected_quality": "strong",
+    "expected_score_range": [8, 10]
+  },
+  {
+    "id": "q2_rag_hybrid",
+    "resume_context": "Implemented a RAG pipeline using ChromaDB vector search, BM25 keyword retrieval, and Reciprocal Rank Fusion.",
+    "question": "Why did you combine BM25 with dense vector search instead of using only embeddings?",
+    "answer": "Embeddings capture semantic meaning but can miss exact keywords like library names or error codes. BM25 handles exact lexical matches, and RRF merges both ranked lists so relevant technical terms surface reliably.",
+    "expected_quality": "strong",
+    "expected_score_range": [8, 10]
+  },
+  {
+    "id": "q3_postgres_index",
+    "resume_context": "Designed PostgreSQL schemas with SQLModel for storing interview sessions and user records.",
+    "question": "When would you add an index in PostgreSQL, and what is the tradeoff?",
+    "answer": "I would add an index on columns used frequently in WHERE clauses or joins to make reads faster. The tradeoff is slightly slower writes and extra disk space.",
+    "expected_quality": "average",
+    "expected_score_range": [5, 7]
+  },
+  {
+    "id": "q4_sql_injection",
+    "resume_context": "Built authentication routes with JWT and PostgreSQL in FastAPI.",
+    "question": "How do you prevent SQL injection in your backend?",
+    "answer": "By using a good password and checking if the user is logged in with JWT.",
+    "expected_quality": "weak",
+    "expected_score_range": [1, 4]
+  },
+  {
+    "id": "q5_rest_idempotency",
+    "resume_context": "Developed REST APIs for creating interview sessions and submitting answers.",
+    "question": "Which HTTP methods are idempotent, and why does that matter?",
+    "answer": "GET, PUT, and DELETE are idempotent, meaning repeating the same request leaves the server in the same state as doing it once. POST is not. This matters for safely retrying failed network requests without creating duplicate records.",
+    "expected_quality": "strong",
+    "expected_score_range": [8, 10]
+  }
+]

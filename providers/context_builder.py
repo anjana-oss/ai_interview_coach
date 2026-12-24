@@ -67,8 +67,11 @@ Ideal Answer:
 {answer.ideal_answer}
 
 Resume context:
-{chr(10).join(resume_chunks)}
-
+{chr(10).join(
+    chunk.get("text") or chunk.get("content") or str(chunk)
+    if isinstance(chunk, dict) else str(chunk)
+    for chunk in resume_chunks
+)}
 Instructions
 ------------
 You are an adaptive technical interviewer.

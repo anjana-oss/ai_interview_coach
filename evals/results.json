@@ -1,0 +1,75 @@
+{
+  "summary": {
+    "total_items": 5,
+    "range_accuracy_pct": 80.0,
+    "consistency_within_1_pct": 60.0,
+    "avg_score_delta": 15
+  },
+  "items": [
+    {
+      "id": "q1_python_gil",
+      "expected_quality": "strong",
+      "expected_range": [
+        8,
+        10
+      ],
+      "score_run_1": 9,
+      "score_run_2": 8,
+      "delta": 1,
+      "in_range": true,
+      "consistent_within_1": true
+    },
+    {
+      "id": "q2_rag_hybrid",
+      "expected_quality": "strong",
+      "expected_range": [
+        8,
+        10
+      ],
+      "score_run_1": 9,
+      "score_run_2": 4,
+      "delta": 5,
+      "in_range": true,
+      "consistent_within_1": false
+    },
+    {
+      "id": "q3_postgres_index",
+      "expected_quality": "average",
+      "expected_range": [
+        5,
+        7
+      ],
+      "score_run_1": 75,
+      "score_run_2": 7,
+      "delta": 68,
+      "in_range": false,
+      "consistent_within_1": false
+    },
+    {
+      "id": "q4_sql_injection",
+      "expected_quality": "weak",
+      "expected_range": [
+        1,
+        4
+      ],
+      "score_run_1": 1,
+      "score_run_2": 1,
+      "delta": 0,
+      "in_range": true,
+      "consistent_within_1": true
+    },
+    {
+      "id": "q5_rest_idempotency",
+      "expected_quality": "strong",
+      "expected_range": [
+        8,
+        10
+      ],
+      "score_run_1": 9,
+      "score_run_2": 8,
+      "delta": 1,
+      "in_range": true,
+      "consistent_within_1": true
+    }
+  ]
+}
