@@ -78,7 +78,10 @@ def generate_resume_question(
     personality,
     retrieved_chunks
 ):
-    context = "\n".join(retrieved_chunks)
+    context = "\n".join(
+    chunk["text"] if isinstance(chunk, dict) else str(chunk)
+    for chunk in retrieved_chunks
+)
 
     prompt = f"""
 You are an AI technical interviewer.

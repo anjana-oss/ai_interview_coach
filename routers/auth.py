@@ -28,6 +28,9 @@ from sqlmodel import Session, select
 from schemas.startinterview import StartInterviewRequest
 from datetime import datetime
 from fastapi.responses import JSONResponse
+from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
+
+security = HTTPBearer()
 
 load_dotenv()
 from ragengine.rag import (
@@ -91,14 +94,10 @@ def verify_token(token):
         return None
 
 
-def get_current_user(authorization: str | None = Header(None)):
-    if not authorization:
-        raise HTTPException(status_code=401, detail="Authorization header missing")
-
-    if not authorization.startswith("Bearer "):
-        raise HTTPException(status_code=401, detail="Invalid authorization header")
-
-    token = authorization.split(" ")[1]
+def get_current_user(
+    credentials: HTTPAuthorizationCredentials = Depends(security),
+):
+    token = credentials.credentials
     payload = verify_token(token)
 
     if not payload:

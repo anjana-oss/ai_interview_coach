@@ -1,9 +1,9 @@
 {
   "summary": {
     "total_items": 5,
-    "range_accuracy_pct": 100.0,
-    "consistency_within_1_pct": 100.0,
-    "avg_score_delta": 0.2
+    "range_accuracy_pct": 80.0,
+    "consistency_within_1_pct": 60.0,
+    "avg_score_delta": 15
   },
   "items": [
     {
@@ -13,9 +13,9 @@
         8,
         10
       ],
-      "score_run_1": 8,
+      "score_run_1": 9,
       "score_run_2": 8,
-      "delta": 0,
+      "delta": 1,
       "in_range": true,
       "consistent_within_1": true
     },
@@ -27,10 +27,10 @@
         10
       ],
       "score_run_1": 9,
-      "score_run_2": 9,
-      "delta": 0,
+      "score_run_2": 4,
+      "delta": 5,
       "in_range": true,
-      "consistent_within_1": true
+      "consistent_within_1": false
     },
     {
       "id": "q3_postgres_index",
@@ -39,11 +39,11 @@
         5,
         7
       ],
-      "score_run_1": 7,
+      "score_run_1": 75,
       "score_run_2": 7,
-      "delta": 0,
-      "in_range": true,
-      "consistent_within_1": true
+      "delta": 68,
+      "in_range": false,
+      "consistent_within_1": false
     },
     {
       "id": "q4_sql_injection",
@@ -65,8 +65,8 @@
         8,
         10
       ],
-      "score_run_1": 8,
-      "score_run_2": 9,
+      "score_run_1": 9,
+      "score_run_2": 8,
       "delta": 1,
       "in_range": true,
       "consistent_within_1": true
