@@ -37,7 +37,7 @@ from ragengine.rag import (
     generate_resume_question,
     create_query_embedding,
 )
-from ragengine.vecordb import store_embeddings, retrieve_chunks
+from ragengine.vecordb import store_embeddings, retrieve_chunks_hybrid
 
 app = FastAPI()
 
@@ -170,14 +170,14 @@ def interview(
             resume_id=new_session.resume_id,
             started_at=datetime.utcnow(),
         )
-        resume_chunks = retrieve_chunks(
-            create_query_embedding(
-                f"{new_session.role} {new_session.experience_level} {new_session.difficulty}"
-            ),
-            current_user["user_id"],
-            new_session.resume_id,
-            top_k=5,
-        )
+        initial_query = f"{new_session.role} {new_session.experience_level} {new_session.difficulty}"
+        resume_chunks = retrieve_chunks_hybrid(
+        initial_query,
+        create_query_embedding(initial_query),
+        current_user["user_id"],
+        new_session.resume_id,
+        top_k=5,
+    )
 
         session.add(interview)
         session.commit()
@@ -190,7 +190,7 @@ def interview(
             """
 
         query_embedding = create_query_embedding(query)
-        resume_chunks = retrieve_chunks(
+        resume_chunks = retrieve_chunks_hybrid(query,
             query_embedding, current_user["user_id"], new_session.resume_id, top_k=5
         )
 
@@ -266,7 +266,7 @@ def submit(answer: AnswerSchema, current_user: dict = Depends(get_current_user))
             return {"error"}
 
         query_embedding = create_query_embedding(question.question_text)
-        resume_chunks = retrieve_chunks(
+        resume_chunks = retrieve_chunks_hybrid(question.question_text,
             query_embedding, user_id, interview.resume_id, top_k=5
         )
 

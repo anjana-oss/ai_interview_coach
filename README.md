@@ -1,0 +1,508 @@
+# AI Interview Coach
+
+An AI-powered technical interview platform that generates personalized interview questions, evaluates candidate answers, adapts interview difficulty based on performance, and uses resume context to create a more relevant interview experience.
+
+## Overview
+
+AI Interview Coach is a backend-focused AI application built with FastAPI, PostgreSQL, SQLModel, and Google Gemini.
+
+Instead of relying on a fixed question bank, the platform dynamically generates technical interview questions based on the candidate's role, experience level, difficulty, personality, resume context, and previous interview performance.
+
+The system evaluates candidate responses using structured LLM output and continuously adapts the interview based on performance.
+
+## Key Features
+
+### AI-Powered Question Generation
+
+- Dynamic technical interview question generation using Google Gemini
+- Role-based question generation
+- Experience-level customization
+- Configurable interview difficulty
+- Interview personality customization
+- Contextual follow-up questions
+
+### Adaptive Interview Difficulty
+
+The interview dynamically adjusts the difficulty of subsequent questions based on the candidate's previous answer score.
+
+| Score | Next Difficulty |
+| ----- | --------------- |
+| 8–10  | Hard            |
+| 5–7   | Medium          |
+| 0–4   | Easy            |
+
+The adaptive interview loop works as follows:
+
+````text
+Candidate Answer
+       |
+       v
+AI Answer Evaluation
+       |
+       v
+Performance Score
+       |
+       v
+Difficulty Selection
+       |
+       +---- 8–10 ----> Hard
+       |
+       +---- 5–7 -----> Medium
+       |
+       +---- 0–4 -----> Easy
+       |
+       v
+Generate Next Question
+
+Use this full README — copy everything inside this one code block:
+# AI Interview Coach
+
+An AI-powered technical interview platform that generates personalized interview questions, evaluates candidate answers, adapts interview difficulty based on performance, and uses resume context to create a more relevant interview experience.
+
+## Overview
+
+AI Interview Coach is a backend-focused AI application built with FastAPI, PostgreSQL, SQLModel, and Google Gemini.
+
+Instead of relying on a fixed question bank, the platform dynamically generates technical interview questions based on the candidate's role, experience level, difficulty, personality, resume context, and previous interview performance.
+
+The system evaluates candidate responses using structured LLM output and continuously adapts the interview based on performance.
+
+## Key Features
+
+### AI-Powered Question Generation
+
+- Dynamic technical interview question generation using Google Gemini
+- Role-based question generation
+- Experience-level customization
+- Configurable interview difficulty
+- Interview personality customization
+- Contextual follow-up questions
+
+### Adaptive Interview Difficulty
+
+The interview dynamically adjusts the difficulty of subsequent questions based on the candidate's previous answer score.
+
+| Score | Next Difficulty |
+|-------|-----------------|
+| 8–10  | Hard            |
+| 5–7   | Medium          |
+| 0–4   | Easy            |
+
+The adaptive interview loop works as follows:
+
+```text
+Candidate Answer
+       |
+       v
+AI Answer Evaluation
+       |
+       v
+Performance Score
+       |
+       v
+Difficulty Selection
+       |
+       +---- 8–10 ----> Hard
+       |
+       +---- 5–7 -----> Medium
+       |
+       +---- 0–4 -----> Easy
+       |
+       v
+Generate Next Question
+Structured AI Answer Evaluation
+Candidate answers are evaluated using Google Gemini based on:
+Technical accuracy
+Completeness
+Clarity of explanation
+Depth of knowledge
+Strengths
+Weaknesses
+Improvement areas
+Ideal answer
+Feedback
+Performance score
+The evaluation response is returned as structured data and validated using Pydantic schemas.
+Resume-Aware Interviewing
+Candidates can upload resumes that are processed and used as interview context.
+Relevant information from the candidate's resume can be retrieved during the interview to generate more personalized questions.
+Retrieval-Augmented Generation
+The application uses Retrieval-Augmented Generation to retrieve relevant resume information and provide it as context to the LLM.
+Resume
+   |
+   v
+Resume Processing
+   |
+   v
+Document Chunks
+   |
+   v
+Vector Storage
+   |
+   v
+Semantic Retrieval
+   |
+   v
+Relevant Resume Context
+   |
+   v
+LLM Question Generation
+Contextual Follow-Up Questions
+The system maintains interview context and generates follow-up questions based on previous candidate responses.
+This allows the interview to continue naturally instead of selecting unrelated questions.
+Interview Session Management
+The application maintains interview-specific state including:
+User
+Interview session
+Role
+Experience level
+Difficulty
+Personality
+Questions
+Answers
+Evaluations
+Interview progression
+AI Interview Summary
+After an interview, the system generates a structured summary containing:
+Overall assessment
+Strengths
+Weaknesses
+Improvement areas
+Recommended topics
+Authentication and Authorization
+The API includes protected resources using:
+JWT authentication
+Password hashing
+Protected endpoints
+User-specific interview sessions
+User-specific resume data
+Persistent Data Storage
+PostgreSQL is used for persistent application data.
+SQLModel and SQLAlchemy are used for database interaction.
+The system stores:
+Users
+Interview sessions
+Questions
+Answers
+Evaluations
+Resume information
+Technology Stack
+Backend
+Python
+FastAPI
+Pydantic
+SQLModel
+SQLAlchemy
+PostgreSQL
+AI and LLM
+Google Gemini
+Gemini 2.5 Flash
+Structured LLM output
+AI-based answer evaluation
+Dynamic question generation
+Adaptive interview logic
+Retrieval
+Retrieval-Augmented Generation
+Resume processing
+Semantic retrieval
+Vector database / vector storage
+Authentication and Security
+JWT
+Password hashing
+Protected API endpoints
+Environment-based secrets
+Testing and CI
+Pytest
+FastAPI TestClient
+Automated API testing
+GitHub Actions
+Deployment
+Render
+PostgreSQL
+GitHub
+Production environment variables
+Project Structure
+ai_interview_coach/
+│
+├── .github/
+│   └── workflows/
+│
+├── models/
+│
+├── prompts/
+│
+├── providers/
+│
+├── ragengine/
+│
+├── routers/
+│
+├── schemas/
+│
+├── services/
+│
+├── test/
+│
+├── uploads/
+│
+├── app.py
+├── create_table.py
+├── database.py
+├── resume.py
+├── requirements.txt
+└── README.md
+Interview Flow
+User Authentication
+        |
+        v
+Create Interview
+        |
+        v
+Role / Experience / Difficulty / Personality
+        |
+        v
+Resume Context Retrieval
+        |
+        v
+Generate Interview Question
+        |
+        v
+Candidate Submits Answer
+        |
+        v
+Gemini Evaluation
+        |
+        v
+Performance Score
+        |
+        v
+Adaptive Difficulty
+        |
+        v
+Generate Contextual Follow-Up
+        |
+        v
+Continue Interview
+        |
+        v
+Generate Interview Summary
+API
+The application exposes a REST API using FastAPI.
+Authentication
+Method
+Endpoint
+Description
+POST
+/signup
+Create a new user
+POST
+/login
+Authenticate a user and obtain a JWT
+Resume
+Method
+Endpoint
+Description
+POST
+/upload_resume
+Upload and process a resume
+Interview
+Method
+Endpoint
+Description
+POST
+/start-interview
+Start a new interview
+POST
+/submit-answer
+Submit and evaluate an answer
+POST
+/end-interview
+End an interview session
+GET
+/interview-summary/{session_id}
+Generate/retrieve an interview summary
+API Documentation
+Interactive Swagger documentation:
+YOUR_RENDER_URL/docs
+Testing
+The project includes automated API tests using Pytest and FastAPI TestClient.
+The test suite covers:
+Authentication
+Signup validation
+Login validation
+Invalid credentials
+Interview creation
+Resume validation
+Protected endpoints
+Answer submission
+Interview completion
+Interview summaries
+Resume upload validation
+Run the test suite with:
+pytest
+Current test status:
+20 tests passed
+Continuous Integration
+GitHub Actions is used to automatically run the test suite.
+The CI workflow validates the application in a clean environment and runs the automated API tests against PostgreSQL.
+Database
+The application uses PostgreSQL for persistent data storage.
+SQLModel and SQLAlchemy provide database modeling and interaction.
+Database entities include:
+Users
+Interview sessions
+Questions
+Answers
+Evaluations
+Resume data
+Database tables can be initialized using:
+python create_table.py
+Environment Variables
+Create a .env file locally with the required configuration:
+DATABASE_URL=your_database_url
+GEMINI_KEY=your_gemini_api_key
+GROQ_API_KEY=your_groq_api_key
+SECRET_KEY=your_secret_key
+Never commit API keys, database credentials, or .env files to the repository.
+For production, these values are configured through Render environment variables.
+Local Setup
+1. Clone the repository
+git clone https://github.com/anjana-oss/ai_interview_coach.git
+cd ai_interview_coach
+2. Create a virtual environment
+Windows:
+python -m venv .venv
+Activate:
+.venv\Scripts\activate
+macOS/Linux:
+python3 -m venv .venv
+source .venv/bin/activate
+3. Install dependencies
+pip install -r requirements.txt
+4. Configure environment variables
+Create a .env file:
+DATABASE_URL=your_database_url
+GEMINI_KEY=your_gemini_api_key
+GROQ_API_KEY=your_groq_api_key
+SECRET_KEY=your_secret_key
+5. Initialize the database
+python create_table.py
+6. Run the application
+uvicorn app:app --reload
+The API will be available at:
+http://127.0.0.1:8000
+Swagger UI:
+http://127.0.0.1:8000/docs
+Deployment
+The application is deployed using Render.
+Live API:
+YOUR_RENDER_URL
+Swagger documentation:
+YOUR_RENDER_URL/docs
+Production configuration uses environment variables for API keys, authentication secrets, and database credentials.
+Engineering Highlights
+This project demonstrates practical experience with:
+Backend API development
+REST API design
+FastAPI
+PostgreSQL
+SQLModel
+SQLAlchemy
+JWT authentication
+Password hashing
+Google Gemini
+LLM integration
+Structured LLM output
+Pydantic validation
+Resume processing
+Retrieval-Augmented Generation
+Semantic retrieval
+Context-aware generation
+Adaptive decision logic
+Dynamic interview difficulty
+AI answer evaluation
+Persistent interview sessions
+Automated testing
+Continuous Integration
+Cloud deployment
+Environment-based configuration
+Design Decisions
+FastAPI
+FastAPI provides the API layer for the application and automatically generates OpenAPI and Swagger documentation.
+PostgreSQL
+PostgreSQL provides persistent relational storage for users, interviews, questions, answers, and evaluations.
+Structured LLM Output
+The answer evaluation system uses structured LLM responses so that fields such as scores, strengths, weaknesses, and feedback can be consumed reliably by backend logic.
+Adaptive Difficulty
+A static interview does not respond to candidate performance.
+The adaptive interview engine uses the evaluation score from the previous answer to determine the difficulty of the next question.
+Strong performance increases the difficulty, average performance maintains a moderate level, and weak performance reduces the difficulty.
+Retrieval-Augmented Generation
+Resume retrieval provides relevant candidate information to the LLM when generating interview questions.
+This allows questions to be personalized around the candidate's actual experience.
+Example Adaptive Interview
+A candidate begins with a medium-difficulty question.
+Question
+   |
+   v
+Candidate Answer
+   |
+   v
+AI Score: 9/10
+   |
+   v
+Next Difficulty: Hard
+   |
+   v
+Generate Next Question
+If the candidate performs poorly:
+Question
+   |
+   v
+Candidate Answer
+   |
+   v
+AI Score: 3/10
+   |
+   v
+Next Difficulty: Easy
+   |
+   v
+Generate Next Question
+Security
+Sensitive configuration is stored using environment variables rather than being hardcoded into the application.
+The project uses:
+JWT authentication
+Password hashing
+Protected API endpoints
+Environment-based API keys
+Environment-based database credentials
+Environment-based application secrets
+Never commit secrets to GitHub.
+Future Improvements
+Real-time voice interviews
+Text-to-speech interview questions
+Advanced interview analytics
+Candidate performance dashboards
+Interview session replay
+Additional LLM providers
+Improved resume retrieval
+Specialized interview modes
+Real-time interview interaction
+Project Goals
+AI Interview Coach demonstrates how backend engineering and generative AI can be combined to build an interactive application with:
+Real application state
+Persistent data
+Retrieval systems
+Structured LLM outputs
+Authentication
+Automated testing
+Continuous integration
+Cloud deployment
+Adaptive decision-making
+The project focuses on building a complete AI-powered backend workflow rather than a simple chatbot.
+Author
+Anjana
+Computer Science Engineering Student
+GitHub: https://github.com/anjana-oss⁠�
+````
